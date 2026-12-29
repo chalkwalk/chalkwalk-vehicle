@@ -16,7 +16,9 @@ and the things that stand about. `tests/drive.cpp` is a whole small example, wit
 
 World: metres, Z up. Car: X ahead, Y left. The default `RaceCarSpec` is a 1300 kg coupé.
 
-    git clone --recurse-submodules https://github.com/chalkwalk/chalkwalk-vehicle
+    git clone https://github.com/chalkwalk/chalkwalk-vehicle
+    cd chalkwalk-vehicle
+    git submodule update --init --recursive --checkout
     cmake -B build && cmake --build build -j4 && ctest --test-dir build
 
 In your own project: `add_subdirectory(extern/vehicle)` and link `chalkwalk::vehicle`. If the project has `chalkwalk::enginesound` already, that one is

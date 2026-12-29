@@ -1,3 +1,4 @@
 [submodule "extern/enginesound"]
 	path = extern/enginesound
 	url = https://github.com/chalkwalk/chalkwalk-enginesound
+	update = none

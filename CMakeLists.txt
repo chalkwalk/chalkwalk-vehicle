@@ -3,6 +3,7 @@ project(chalkwalk_vehicle VERSION 0.1.0 LANGUAGES C CXX)
 
 # The physics of a car: chalkwalk::vehicle. It needs chalkwalk::enginesound (the engine's torque and its turbo), from the project this one is
 # inside, else from extern/, else from the folder beside it.
+# (.gitmodules says `update = none`: a project that brings its own does not fetch it twice. --checkout fetches it.)
 option(VEHICLE_BUILD_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
 if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
@@ -16,7 +17,7 @@ if(NOT TARGET chalkwalk::enginesound)
     set(at ${CMAKE_CURRENT_SOURCE_DIR}/../enginesound)
   endif()
   if(NOT EXISTS ${at}/CMakeLists.txt)
-    message(FATAL_ERROR "chalkwalk-enginesound is missing: git submodule update --init --recursive")
+    message(FATAL_ERROR "chalkwalk-enginesound is missing: git submodule update --init --recursive --checkout")
   endif()
   add_subdirectory(${at} enginesound)
 endif()

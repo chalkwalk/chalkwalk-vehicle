@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
+      - run: test ! -f .gitmodules || git submodule update --init --recursive --checkout
+        shell: bash
       - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build -j 4
       - run: ctest --test-dir build --output-on-failure
@@ -42,8 +42,8 @@ jobs:
         os: ${{ fromJSON(inputs.only == 'Windows' && '["windows-latest"]' || inputs.only == 'macOS' && '["macos-latest"]' || '["windows-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
+      - run: test ! -f .gitmodules || git submodule update --init --recursive --checkout
+        shell: bash
       - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release -j 4
       - run: ctest --test-dir build -C Release --output-on-failure
