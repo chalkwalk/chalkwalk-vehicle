@@ -506,6 +506,10 @@ void RaceCar::step(const RaceInput& in, float dt, float aheadPa) {
   const float fyFront = w_[0].f.fy + w_[1].f.fy;
   const float steer = clampf(in.steer, -1.f, 1.f) * s.maxSteerDeg * 3.14159265f / 180.f -
                       s.complianceDegPerG * 3.14159265f / 180.f * fyFront / frontAxleLoad;
+  // (the rubber gives between the rack and the wheels: the driver's hands don't feel it move)
+  const float rack = clampf(in.steer, -1.f, 1.f) * s.maxSteerDeg * 3.14159265f / 180.f;
+  rackSpeed_ += ((rack - rack_) / dt - rackSpeed_) * std::min(dt / 0.05f, 1.f);
+  rack_ = rack;
   float comp[4], squash[4], squashV[4], level[4];  // (level: the height water or mud stands at by each wheel)
   PressureEffect pe[4];
   for (int i = 0; i < 4; ++i) {

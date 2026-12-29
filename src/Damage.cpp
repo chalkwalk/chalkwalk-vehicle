@@ -99,6 +99,7 @@ void Damage::impact(const RaceCarSpec& s, bool openWheels, V3 at, V3 dir, float 
   if ((crush > 0.04f || wingOff) && nLoose_ < int(loose_.size())) loose_[size_t(nLoose_++)] = {at, dir * -1.f, crush, wingOff};
 
   glass(s, at, dir, crush);
+  mirrors(s, at, dir, crush);
 
   // the engine and its cooling: a frontal blow on a front-engined car (or a
   // rear one on a mid-engined car) past ~0.25 m of crush reaches the
@@ -123,6 +124,21 @@ void Damage::impact(const RaceCarSpec& s, bool openWheels, V3 at, V3 dir, float 
   if (s.airbag && dir.x < -0.866f && hx - at.x < 0.8f && crush > (electric_ ? crushFor(7.2f) : 0.5f)) {
     airbag_ = true;
     if (!electric_) power_ = 0.f;
+  }
+}
+
+// A touch leaves them (they fold); a blow on the side beside one that bends the door 8 cm, or the roof's edge on the ground, takes it (priors).
+void Damage::mirrors(const RaceCarSpec& s, V3 at, V3 dir, float crush) {
+  if (crush < 0.08f) return;
+  // (they stand 0.11 to 0.27 of the wheelbase ahead of the middle between the axles on the cars here)
+  const float x = s.wheelbase * (0.5f - s.frontWeight) + 0.20f * s.wheelbase, y = 0.5f * s.boxSize.y;
+  const bool side = std::fabs(dir.y) > 0.6f, roof = dir.z < -0.6f;
+  for (int i = 0; i < 2; ++i) {
+    const float left = i == 0 ? 1.f : -1.f;
+    const bool struck = side ? at.y * left > 0.f && std::fabs(at.x - x) < 0.55f + crush : roof && (at.y * left > -0.2f * y || crush > 0.25f);
+    if (!struck || mirrors_[i]) continue;
+    mirrors_[i] = true;
+    if (nLoose_ < int(loose_.size())) loose_[size_t(nLoose_++)] = {{x, left * y, 0.25f * s.boxSize.z}, {0.f, left, 0.f}, 0.f, false, true};
   }
 }
 

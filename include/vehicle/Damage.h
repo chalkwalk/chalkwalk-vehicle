@@ -46,7 +46,7 @@ struct RaceCarSpec;
 struct Loose {
   V3 at{0, 0, 0}, out{0, 0, 0};  // where, and away from the car (car frame)
   float crush = 0;
-  bool wing = false;
+  bool wing = false, mirror = false;
 };
 
 // a car's glass; Back: all of a side behind its front window
@@ -92,6 +92,7 @@ class Damage {
   bool gone(Pane p) const { return (gone_ >> int(p)) & 1; }  // (a windscreen never is)
   int goneMask() const { return gone_; }
   int panesOut() const { int n = 0; for (int i = 0; i < kPanes; ++i) n += (gone_ >> i) & 1; return n; }
+  bool mirrorOff(int side) const { return mirrors_[side]; }  // a door mirror knocked off: 0 the left, 1 the right
   int cracks() const { return nCracks_; }  // times it has cracked, or cracked further
   const std::array<Crack, 2>& crack() const { return crack_; }  // spreading from below, and from the roof
   // a window broken since the last call; false when no more
@@ -139,9 +140,11 @@ class Damage {
   int rods_ = 0;
   bool electric_ = false, cutOff_ = false, coolantLost_ = false, airbag_ = false;
   float pack_ = 1.f;
+  bool mirrors_[2] = {false, false};
   int gone_ = 0, taken_ = 0, nCracks_ = 0;
   std::array<Crack, 2> crack_{};
   void glass(const RaceCarSpec&, V3 at, V3 dir, float crush);
+  void mirrors(const RaceCarSpec&, V3 at, V3 dir, float crush);
   std::array<Loose, 8> loose_{};
   int nLoose_ = 0;
 };

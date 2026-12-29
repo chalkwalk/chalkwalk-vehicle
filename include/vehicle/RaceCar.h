@@ -361,6 +361,9 @@ class RaceCar {
   // takes back), so full input corners near the limit at any speed without
   // passing it; at walking pace it fades to plain lock (narrowed by steerLimit)
   float steerFor(float driver) const;
+  float rackAngle() const { return rack_; }      // the front wheels' angle as the steering has it, rad, + left (no arm bent, no Ackermann)
+  float steerAsked() const { return rack_ / (spec_.maxSteerDeg * 0.01745329f); }  // the same as a share of full lock: the last step's input
+  float rackSpeed() const { return rackSpeed_; }  // how fast that turns, rad/s, over the last 50 ms
   // the lateral acceleration (m/s²) the tyres' peak friction allows at speed v
   // (m/s) on a surface of the given grip: the car's weight plus its downforce
   float gripAccel(float v, float grip = 1.f) const;
@@ -453,6 +456,7 @@ class RaceCar {
   bool atStop_[4] = {false, false, false, false};  // wheels on their bump stops
   Battery battery_;
   DriveUnits units_;
+  float rack_ = 0.f, rackSpeed_ = 0.f;
   float motorNm_ = 0.f, brakeRegen_ = 0.f;  // N·m at the motors; the share of the pedal's braking they do
   float effSign_ = 1.f;  // which way the driveline last carried power (its losses)
   // what the body is against (Ground::obstacles), and which way each pushes it, in the car's frame
