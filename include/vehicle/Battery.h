@@ -18,7 +18,8 @@ struct BatterySpec {
 class Battery {
  public:
   explicit Battery(const BatterySpec& s = {}) : s_(s) {}
-  void charge(float soc = 0.9f, float tempC = 25.f) { soc_ = soc; tempC_ = tempC; }
+  static constexpr float kStartSoc = 0.8f;  // (as makers advise for every day: at 0.9 it takes back only two thirds of its power. A prior)
+  void charge(float soc = kStartSoc, float tempC = 25.f) { soc_ = soc; tempC_ = tempC; }
   float soc() const { return soc_; }
   float tempC() const { return tempC_; }
   float powerW() const { return powerW_; }  // at the terminals, + out
@@ -43,7 +44,7 @@ class Battery {
 
  private:
   BatterySpec s_;
-  float soc_ = 0.9f, tempC_ = 25.f, powerW_ = 0.f;
+  float soc_ = kStartSoc, tempC_ = 25.f, powerW_ = 0.f;
 };
 
 // The motors and inverters together: what they lose heats them, their coolant takes it away. Whole, the

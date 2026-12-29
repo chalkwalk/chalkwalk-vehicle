@@ -12,6 +12,12 @@ constexpr float kFlatDrop = 0.05f;   // how much lower a flat tyre stands, m (a 
 constexpr float kHardRoll = 0.015f;  // rolling resistance of the tyre itself (hard ground)
 // creeping with the feet off the pedals: the push in first gear, over the weight (rolling takes 0.015 of it); how
 // fast the clutch comes up; the pedal that opens it again; and where an electric car's push ends. All priors
+// The motors' share of the braking asked for, that being x times what they can do: all of it up to 0.7 of their most, then the discs come in by degrees
+// before the motors have run out, not at a stroke (the owner's; the 0.7 is a prior)
+float blended(float x) {
+  constexpr float kFrom = 0.7f;
+  return x <= kFrom ? 1.f : (kFrom + (1.f - kFrom) * (1.f - std::exp(-(x - kFrom) / (1.f - kFrom)))) / x;
+}
 constexpr float kCreepG = 0.06f, kCreepRise = 0.8f, kCreepBrake = 0.15f, kEvCreepMs = 2.f;
 constexpr float kRadToRpm = 60.f / (2.f * 3.14159265f);
 float clampf(float x, float a, float b) { return std::min(std::max(x, a), b); }
@@ -661,7 +667,10 @@ void RaceCar::step(const RaceInput& in, float dt, float aheadPa) {
   // --- engine torque ---
   const float evLimit = units_.limit() * damage_.pack();
   if (ev) core_.setMotorLimits(std::min(share * units_.limit(), battery_.driveLimit() * damage_.pack()), battery_.spec().regenW * battery_.regenLimit() * evLimit * share, share);
-  if (ev) core_.setLiftRegen(kLiftRegen[std::clamp(in.regen, 0, kOnePedal)], in.regen >= kOnePedal);
+  if (ev) {
+    const float nm = s.mass * kG * rWheel / (std::fabs(gearRatio(1)) * std::max(engineSpec_.motor.liftRegenNm, 1.f));  // of its preset's, for 1 g
+    core_.setLiftRegen(liftBrakingG(s.liftG, in.regen) * nm, in.regen >= kOnePedal, s.liftG * nm);
+  }
   if (drownT_ > 0.f && (drownT_ -= dt) <= 0.f) { drownT_ = 0.f; omegaE_ = std::max(omegaE_, engineSpec_.idleRpm / kRadToRpm); locked_ = false; }  // (the starter turns it)
   const bool fires = damage_.power() > 0.f && drownT_ <= 0.f;
   core_.setAntiLag(s.antiLag);
@@ -784,14 +793,14 @@ void RaceCar::step(const RaceInput& in, float dt, float aheadPa) {
     const float mostW = std::min({battery_.spec().regenW * battery_.regenLimit() * evLimit * share, engineSpec_.motor.peakTorque * share * wm,
                                   (absOn ? kRegenAbsG : kRegenG) * s.mass * kG * std::fabs(speedMs())});
     const float canW = std::max(mostW - std::max(-Te * omegaE_, 0.f), 0.f) * clampf(wm / 90.f - 0.1f, 0.f, 1.f);
-    const float want = askW > 1.f && G != 0.f && damage_.power() > 0.f ? std::min(canW / askW, 1.f) : 0.f;
+    const float want = askW > 1.f && G != 0.f && damage_.power() > 0.f ? blended(askW / std::max(canW, 1.f)) : 0.f;
     brakeRegen_ += (want - brakeRegen_) * std::min(dt / 0.05f, 1.f);
   }
 
   // one-pedal driving holds the car once it has stopped, on its brakes, until the pedal asks for drive (as the makers' manuals
   // describe it, from 3 km/h; how hard and how fast are priors)
   constexpr float kHoldG = 0.4f;
-  const bool holding = ev && in.regen >= kOnePedal && gear_ != 0 && throttle_ <= core_.liftTravel() && std::fabs(speedMs()) < 0.83f;
+  const bool holding = ev && in.regen >= kOnePedal && gear_ != 0 && throttle_ <= core_.coastPedal(0.f) && std::fabs(speedMs()) < 0.83f;
   hold_ = clampf(hold_ + (holding ? 2.f : -8.f) * dt, 0.f, 1.f);
 
   // brake and rolling-resistance torque magnitudes per wheel

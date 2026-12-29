@@ -112,7 +112,7 @@ with 0.06 of its weight in first (rolling takes 0.015), let up over 0.8 s, until
 the idle control holds the car there: 6.3 to 11 km/h in first, by each car's idle and gearing. The push is a prior: SAE 2023-01-0620 measured it on 23 cars, but only its abstract
 could be read. The same clutch torque pushes less in a high gear and more in low range; on a slope steeper than some 4% the car rolls back against the slipping clutch.
 Either brake opens it (all of it by 0.15 of the pedal, a prior), and so does an engine pulled to 0.7 of its idle. A light throttle never has less
-clutch than creeping. **The electric car** asks its motors for the same push, gone by 2 m/s (a prior; above walking pace the regeneration is left alone), at every level of regeneration but one pedal, which holds the car.
+clutch than creeping. **The electric car** asks its motors for the same push, gone by 2 m/s (a prior; the regeneration has ended before that), at every level of regeneration but one pedal, which holds the car.
 **The single-seater** (`creeps` false) stands: its idle would be 26 km/h. Reverse is refused over 1.5 m/s forwards, which is slower than most cars creep, so it is taken
 on the brake; the screen says so when it is refused.
 

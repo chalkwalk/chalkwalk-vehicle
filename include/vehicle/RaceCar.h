@@ -85,6 +85,7 @@ struct RaceCarSpec {
   // the front axle's share of brake torque; < 0: derived so the fronts lock
   // first up to 1 g, as brake systems are designed (front share = static front
   // weight + CoM height x 1 g / wheelbase)
+  float liftG = 0.20f;  // an electric car: the most its motors brake with as the accelerator is let up (0.25 in a track setup; both the owner's)
   float brakeBiasFront = -1.f;
   // the steering aid follows the front axle's travel direction with this lag
   // (s), as a driver's hands would: quick yaw keeps the front tyres' damping
@@ -198,10 +199,13 @@ inline Outline outlineOf(const RaceCarSpec& s) {
 inline float lengthOver(const RaceCarSpec& s) { const Outline o = outlineOf(s); return o.ahead + o.behind; }
 inline float widthOver(const RaceCarSpec& s) { return std::max(2.f * outlineOf(s).side, std::max(s.trackF, s.trackR) + (s.openWheels ? 0.33f : 0.f)); }
 
-// An electric car's lift-off regeneration, as shares of its preset's (0.16 g on the fastback). One pedal: 0.25 g, a maker's
-// own figure for theirs (The BRAKE Report's interview); the steps between it and coasting are priors
+// How hard an electric car's motors brake as the pedal is let up, g: level 1 is about a petrol car's engine braking (the saloon's in second and third),
+// 3 is all there is without the brake pedal (spec.liftG) but does not stop the car, 2 between them; one pedal is as strong as 3 and goes on to a stop
 constexpr int kOnePedal = 4;
-constexpr float kLiftRegen[kOnePedal + 1] = {0.f, 0.5f, 1.f, 1.35f, 1.6f};
+constexpr float kLiftLikePetrolG = 0.056f;
+inline float liftBrakingG(float most, int level) {
+  return level <= 0 ? 0.f : level == 1 ? std::min(kLiftLikePetrolG, most) : level == 2 ? 0.5f * (std::min(kLiftLikePetrolG, most) + most) : most;
+}
 // what the motors brake with at most, lift-off and pedal together, and with ABS at work (published for this class of car)
 constexpr float kRegenG = 0.6f, kRegenAbsG = 0.35f;
 
@@ -215,7 +219,7 @@ struct RaceInput {
   bool low = false;             // low range asked for (when spec.lowRange)
   bool reel = false;            // the winch winds in (once hooked, RaceCar::hook)
   bool diffLock = false;        // lockable differential engaged (when spec.diffLockable)
-  int regen = 2;                // an electric car: what lifting off does, 0 coasts .. 3, and kOnePedal
+  int regen = 2;                // an electric car: how hard it slows as the pedal is let up, 0 coasts .. 3, and kOnePedal
 };
 
 // Driver aid on the steering input (not physics): the share of full lock
@@ -383,6 +387,12 @@ class RaceCar {
   bool lowRange() const { return low_; }
   // an electric car: its battery, and its motors' torque (+ driving, - regenerating, brake pedal included)
   bool electric() const { return engineSpec_.motor.fitted; }
+  // the pedal that asks for this share of the drive there is, now: an electric car's asks for a speed (EngineCore::coastPedal), others' for the share itself
+  float pedalFor(float share) const {
+    if (!electric()) return std::clamp(share, 0.f, 1.f);
+    const float rest = core_.coastPedal(engineRpm());
+    return share > 0.f ? rest + (1.f - rest) * std::min(share, 1.f) : 0.f;
+  }
   const Battery& battery() const { return battery_; }
   const DriveUnits& driveUnits() const { return units_; }
   float motorTorqueNm() const { return motorNm_; }
