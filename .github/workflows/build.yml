@@ -1,0 +1,50 @@
+# Build and test on Linux, Windows and macOS.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: One system alone
+        type: choice
+        options: [all, Linux, Windows, macOS]
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.only || github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux
+    if: contains(fromJSON('["", "all", "Linux"]'), inputs.only || '')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build -j 4
+      - run: ctest --test-dir build --output-on-failure
+
+  # Unproven: may fail without failing the run, until each has passed. Never to make a real breakage look green.
+  # In a private repository only when started by hand: there a minute of macOS counts as ten, one of Windows as two.
+  unproven:
+    name: ${{ matrix.os }} (unproven)
+    if: github.event_name == 'workflow_dispatch' && inputs.only != 'Linux' || !github.event.repository.private
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.only == 'Windows' && '["windows-latest"]' || inputs.only == 'macOS' && '["macos-latest"]' || '["windows-latest", "macos-latest"]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release -j 4
+      - run: ctest --test-dir build -C Release --output-on-failure
