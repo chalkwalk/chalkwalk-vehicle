@@ -23,6 +23,6 @@ In your own project: `add_subdirectory(extern/vehicle)` and link `chalkwalk::veh
 used.
 
 `DESIGN.md` says how each part works and where its figures come from; what no source was found for is marked a prior. It was written for the racing game
-Cold Intake, where most of its behaviour is tested. Built and tested on Linux and, with the game, in Chrome; Windows and macOS are not proven yet.
+Cold Intake, where most of its behaviour is tested. Built and tested on Linux, Windows and macOS and, with the game, in Chrome.
 
 MIT licence.
