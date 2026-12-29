@@ -20,7 +20,8 @@ concurrency:
 jobs:
   linux:
     name: Linux
-    if: contains(fromJSON('["", "all", "Linux"]'), inputs.only || '')
+    # (while the repositories are private a run cannot fetch the submodule: by hand only, on a branch that has it as plain files)
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["all", "Linux"]'), inputs.only) || !github.event.repository.private
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
