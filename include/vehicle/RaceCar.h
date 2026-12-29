@@ -47,6 +47,9 @@ inline float ackermannSteer(float delta, float y, float wheelbase, float ackerma
 
 struct RaceCarSpec {
   float mass = 1300, wheelbase = 2.6f, trackF = 1.55f, trackR = 1.55f, cgHeight = 0.48f, frontWeight = 0.55f;
+  // what it touches others and walls with, a rectangle seen from above: from the middle between its axles to its nose and its tail, and half its width
+  // (m; < 0: boxSize about the centre of gravity)
+  float noseAt = -1.f, tailAt = -1.f, sideAt = -1.f;
   V3 boxSize{4.3f, 1.8f, 1.3f};  // inertia from a uniform box of this size, scaled by 0.8
   bool windowNet = false;  // a net behind the driver's window (a closed car's track setup)
   bool lampPod = false;  // four lamps over the bonnet after dark (LampPod.h): a rally setup's; an open-wheeler has nowhere for them
@@ -185,7 +188,15 @@ inline void bodyBox(const RaceCarSpec& s, V3& lo, V3& hi) {
   lo = {-0.5f * s.boxSize.x, -0.5f * s.boxSize.y, up + s.modelZ()};
   hi = {0.5f * s.boxSize.x, 0.5f * s.boxSize.y, s.boxSize.z + s.modelZ()};
 }
-inline float widthOver(const RaceCarSpec& s) { return std::max(s.boxSize.y, std::max(s.trackF, s.trackR) + (s.openWheels ? 0.33f : 0.f)); }
+// its outline from above, from the centre of gravity: ahead, behind, and each side
+struct Outline { float ahead, behind, side; };
+inline Outline outlineOf(const RaceCarSpec& s) {
+  if (s.noseAt < 0.f || s.tailAt < 0.f || s.sideAt < 0.f) return {0.5f * s.boxSize.x, 0.5f * s.boxSize.x, 0.5f * s.boxSize.y};
+  const float mid = s.wheelbase * (0.5f - s.frontWeight);
+  return {s.noseAt + mid, s.tailAt - mid, s.sideAt};
+}
+inline float lengthOver(const RaceCarSpec& s) { const Outline o = outlineOf(s); return o.ahead + o.behind; }
+inline float widthOver(const RaceCarSpec& s) { return std::max(2.f * outlineOf(s).side, std::max(s.trackF, s.trackR) + (s.openWheels ? 0.33f : 0.f)); }
 
 // An electric car's lift-off regeneration, as shares of its preset's (0.16 g on the fastback). One pedal: 0.25 g, a maker's
 // own figure for theirs (The BRAKE Report's interview); the steps between it and coasting are priors

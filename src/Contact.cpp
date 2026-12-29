@@ -12,7 +12,8 @@ Box boxOf(const RaceCar& car) {
   const M3 R = car.rot().toMat3();
   V3 ax = R.col(0); ax.z = 0;
   ax = len(ax) > 1e-4f ? norm(ax) : V3{1, 0, 0};
-  return {car.pos(), ax, {-ax.y, ax.x, 0}, 0.5f * car.spec().boxSize.x, 0.5f * car.spec().boxSize.y};
+  const Outline o = outlineOf(car.spec());
+  return {car.pos() + ax * (0.5f * (o.ahead - o.behind)), ax, {-ax.y, ax.x, 0}, 0.5f * (o.ahead + o.behind), o.side};
 }
 
 V3 velAt(const RaceCar& c, V3 p) { return c.vel() + cross(c.angVel(), p - c.pos()); }
@@ -24,7 +25,7 @@ float pushCorners(RaceCar& a, const Box& A, RaceCar& b, const Box& B) {
                                     {-0.5f, 1}, {0, 1}, {0.5f, 1}, {1, 1}, {1, 0}, {-1, 0}};
   float deepest = 0;
   for (const auto& k : kPts) {
-    const float sx = 0.98f * k[0], sy = k[1];
+    const float sx = k[1] == 0.f ? k[0] : 0.98f * k[0], sy = k[1];  // (the corners a little in, so that cars side by side are not pushed lengthways)
     const V3 p = A.c + A.ax * (sx * A.hx) + A.ay * (sy * A.hy);
     const V3 d = p - B.c;
     const float u = dot(d, B.ax), v = dot(d, B.ay);

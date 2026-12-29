@@ -1307,7 +1307,8 @@ void RaceCar::step(const RaceInput& in, float dt, float aheadPa) {
   }
   // walls: cuboid perimeter points tested against the barrier (never skipped on
   // a fast approach, so the car cannot pass through street barriers)
-  const float hx = 0.5f * s.boxSize.x, hy = 0.5f * s.boxSize.y;
+  const Outline out = outlineOf(s);
+  const float hx = 0.5f * (out.ahead + out.behind), hy = out.side, shift = 0.5f * (out.ahead - out.behind);  // (its middle is not the centre of gravity)
   if (ground_->walled()) {
     static const float kPts[10][2] = {
         {-1.f, -1.f}, {-0.5f, -1.f}, {0.f, -1.f}, {0.5f, -1.f}, {1.f, -1.f},
@@ -1353,9 +1354,9 @@ void RaceCar::step(const RaceInput& in, float dt, float aheadPa) {
         if (over > maxOver) { maxOver = over; deepP = p; deepInward = hp.inward; deepVn = vn; deepTyres = false; }
       }
     };
-    for (const auto& pt : kPts) checkPt(pt[0] * hx, pt[1] * hy);
-    checkPt(hx, 0.f);
-    checkPt(-hx, 0.f);
+    for (const auto& pt : kPts) checkPt(shift + pt[0] * hx, pt[1] * hy);
+    checkPt(shift + hx, 0.f);
+    checkPt(shift - hx, 0.f);
     if (touching && !walled_ && deepVn < -0.5f)
       impact(deepP, deepInward, -deepVn, deepTyres ? 0.35f : 1.f);
     walled_ = touching;
@@ -1438,7 +1439,7 @@ void RaceCar::step(const RaceInput& in, float dt, float aheadPa) {
     float worstPush = 0.f;
     V3 pushN{0, 0, 0};
     bool pushTyres = false;
-    for (float cx : {-hx, hx})
+    for (float cx : {shift - hx, shift + hx})
       for (float cy : {-hy, hy}) {
         const V3 p = pos_ + R2.mul(V3{cx, cy, 0.f});
         const GroundHit hp = ground_->query(p.x, p.y);

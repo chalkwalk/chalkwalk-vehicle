@@ -1,7 +1,7 @@
 #pragma once
 // Car-to-car contact (G11: solid contact with the cars' real masses; each
-// closing touch is a blow to both, Damage.h). Each body is a rectangle in plan (RaceCarSpec::boxSize, its length and
-// width) about its centre of mass; where a point of one's outline (twelve round
+// closing touch is a blow to both, Damage.h). Each body is a rectangle in plan (outlineOf: its nose, tail and
+// sides, as measured on its model; mirrors stand out of it); where a point of one's outline (twelve round
 // it) lies inside the other, a stiff spring with damping pushes them apart along the face it is
 // nearest, with sliding friction along that face, equal and opposite on the
 // two cars and applied at the corner (so a touch at the rear quarter turns
