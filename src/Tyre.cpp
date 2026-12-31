@@ -11,15 +11,20 @@ float mf(float B, float C, float E, float x) {
   return std::sin(C * std::atan(bx - E * (bx - std::atan(bx))));
 }
 
-// slip at which the pure-slip curve peaks (golden-section search on 0..1)
+// the slip at which the pure-slip curve peaks, 0 .. 1: where its sine is 1, C atan(y - E (y - atan y)) = a quarter turn, with y = B x.
+// (Solved, not searched for: ground that changes from place to place asks for another curve at every step, and a search of forty
+// steps was 42 % of the game's work on its main thread in a race on gravel)
 float findPeakSlip(float B, float C, float E) {
-  float a = 0.f, b = 1.f;
-  const float g = 0.618034f;
-  for (int i = 0; i < 40; ++i) {
-    const float c = b - g * (b - a), d = a + g * (b - a);
-    if (mf(B, C, E, c) > mf(B, C, E, d)) b = d; else a = c;
+  if (C <= 1.f) return 1.f;  // (it only rises)
+  const float want = std::tan(1.5707963f / C);
+  float y = want;
+  for (int i = 0; i < 8; ++i) {
+    const float off = y - E * (y - std::atan(y)) - want, slope = 1.f - E * (1.f - 1.f / (1.f + y * y));
+    if (slope < 1e-3f) break;
+    y = std::max(y - off / slope, 0.f);
+    if (std::fabs(off / slope) < 1e-5f * y) break;
   }
-  return 0.5f * (a + b);
+  return std::min(y / B, 1.f);
 }
 
 // the last few asked for are kept: a car asks for the same handful every step

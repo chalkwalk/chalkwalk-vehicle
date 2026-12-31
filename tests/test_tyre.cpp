@@ -1,3 +1,4 @@
+#include <array>
 #include <doctest/doctest.h>
 #include "vehicle/Tyre.h"
 #include <cmath>
@@ -63,6 +64,21 @@ TEST_CASE("tyre_slip_angle_at_a_share_of_peak") {
   MESSAGE("90% of peak lateral force at " << a90 << " deg, peak at " << pk << " deg");
   CHECK(a90 > 3.f); CHECK(a90 < pk);
   CHECK(slipAngleAt(p, 1.f) * 57.3f == doctest::Approx(pk).epsilon(0.01));
+}
+
+// the peak is worked out: nowhere on the curve, looked along finely, is there more grip, on any ground
+TEST_CASE("the_peak_slip_is_where_the_curve_is_highest") {
+  auto grip = [](float B, float C, float E, float x) { const float y = B * x; return std::sin(C * std::atan(y - E * (y - std::atan(y)))); };
+  for (float loose = 0.f; loose <= 1.f; loose += 0.05f) {
+    const TyreParams p = onSurface(TyreParams{}, loose);
+    CAPTURE(loose);
+    for (auto [B, C, E, at] : {std::array{p.Bx, p.Cx, p.Ex, peakSlipRatio(p)}, std::array{p.By, p.Cy, p.Ey, peakSlipAngle(p)}}) {
+      float best = 0.f, most = -1.f;
+      for (int i = 1; i <= 20000; ++i) if (const float g = grip(B, C, E, float(i) * 5e-5f); g > most) { most = g; best = float(i) * 5e-5f; }
+      CHECK(grip(B, C, E, at) > most - 1e-6f);
+      CHECK(at == doctest::Approx(best).epsilon(0.02));
+    }
+  }
 }
 
 // Past its peak a tyre slides, and sliding friction points straight against the slide
